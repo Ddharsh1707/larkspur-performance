@@ -7,7 +7,10 @@ let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||S.v!==3)S=seed();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const ui={sheet:null,tab:{},demoOpen:false,ai:{},f:{},flt:{period:'H2 2026',dept:'All',role:'All',mgr:'All'},auditCat:'All',errs:null};
+const ui={sheet:null,tab:{},demoOpen:false,ai:{},f:{},flt:{period:'H2 2026',dept:'All',role:'All',mgr:'All'},auditCat:'All',errs:null,goalFlt:'all'};
+const THEME_KEY='larkspur-theme';
+const theme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+try{const t=localStorage.getItem(THEME_KEY);if(t)document.documentElement.dataset.theme=t}catch(e){}
 const ME={emp:'p1',mgr:'p2',hr:'p7',lead:'p8'};
 const ROLE={emp:'Employee',mgr:'Manager',hr:'HR / Admin',lead:'Leadership'};
 const me=()=>ME[S.role];
@@ -29,7 +32,7 @@ const log=(cat,act,item,det)=>{S.audit.unshift({ts:stamp(),by:me(),cat,act,item,
 let toastT;
 const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)};
 
-const I={lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c1.8.8 3 2.6 3.5 5.2"/>',doc:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+const I={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.8c1.8.8 3 2.6 3.5 5.2"/>',doc:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 home:'<path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',grow:'<path d="M4 20h16M7 16l4-4 3 3 6-7"/><path d="M15 8h5v5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 check:'<path d="M5 12l5 5L20 7"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||''}</svg>`;
@@ -110,10 +113,11 @@ function shell(){
  const r=route();const acc=ACCESS[S.role];
  const counts={home:0,reviews:0};
  return `<header class="top"><div class="brand"><i aria-hidden="true"></i><span>Larkspur<span class="bp"> Performance</span></span><small>Prototype</small></div>
- <div class="who"><label for="roleSel">Viewing as</label><select id="roleSel" data-ch="role">${Object.keys(ROLE).map(k=>`<option value="${k}" ${k===S.role?'selected':''}>${h(nm(ME[k]))} · ${ROLE[k]}</option>`).join('')}</select></div></header>
+ <div class="tools"><div class="who"><label for="roleSel">Viewing as</label><select id="roleSel" data-ch="role">${Object.keys(ROLE).map(k=>`<option value="${k}" ${k===S.role?'selected':''}>${h(nm(ME[k]))} · ${ROLE[k]}</option>`).join('')}</select></div>
+ <button class="iconbtn" data-a="theme" aria-label="Switch to ${theme()==='dark'?'light':'dark'} theme" title="Switch to ${theme()==='dark'?'light':'dark'} theme">${ic(theme()==='dark'?'sun':'moon')}</button></div></header>
  <div class="shell"><nav class="nav" aria-label="Main">${NAV.map(([id,l,i])=>{const ok=acc.includes(id);const lab=id==='goals'&&S.role==='mgr'?'Team Goals':l;return `<a href="#${id}" ${id===r?'aria-current="page"':''} class="${ok?'':'locked'}">${ic(i).replace('<svg','<svg width="18" height="18"')}${lab}${ok?'':`<span class="lk" title="Not available in this role">${ic('lock').replace('<svg','<svg width="14" height="14"')}</span>`}</a>`}).join('')}
  <div class="navfoot">Fictional company and people. Data, integrations and AI are simulated in your browser.<br><button class="btn link" data-a="reset">Reset demo data</button></div></nav>
- <main id="main" tabindex="-1">${acc.includes(r)?(V[r]||V.home)():restricted(r)}</main></div>`}
+ <main id="main" tabindex="-1">${acc.includes(r)?(V[r]||V.home)():restricted(r)}<div class="mfoot">Fictional company and people. Data, integrations and AI are simulated in your browser. <button class="btn link" data-a="reset">Reset demo data</button></div></main></div>`}
 function restricted(r){const ok=Object.keys(ACCESS).filter(k=>ACCESS[k].includes(r));const lab=NAV.find(n=>n[0]===r)[1];
  return `<div class="ph"><h1>${lab}</h1></div><div class="empty">${ic('lock').replace('<svg','<svg width="32" height="32"')}<b>Not available as ${ROLE[S.role]}</b><p>${WHY[r]||''} Available to: ${ok.map(k=>ROLE[k]).join(', ')}.</p>
  <div class="row" style="justify-content:center">${ok.map(k=>`<button class="btn" data-a="switch" data-role="${k}" data-go="${r}">View as ${h(nm(ME[k]))} (${ROLE[k]})</button>`).join('')}<a class="btn pri" href="#home">Go to Home</a></div></div>`}
@@ -158,6 +162,10 @@ function kraSnap(emp){return krasOf(emp).map(r=>{const s=kraStatus(r);const ks=k
  return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row"><b>${h(r.title)}</b><span class="mute small">${r.weight}% weight</span><span class="sp"></span>${chipSt(s.st)}</div>
  <div class="bar ${s.st}" style="margin:8px 0 4px" role="img" aria-label="${P(s.p)} of target; ${P(s.e||0)} of period elapsed"><b style="width:${Math.min(100,s.p*100)}%"></b><i style="left:${(s.e||0)*100}%"></i></div>
  <div class="row small mute"><span>${P(s.p)} of weighted target · marker shows ${P(s.e||0)} of the period elapsed</span><span class="sp"></span>${nx?`<button class="btn link" data-a="openKpi" data-id="${nx.id}" data-tab="${stale(nx)?'update':'overview'}">Next: ${stale(nx)?'update':'review'} ${h(nx.name)}</button>`:''}</div></div>`}).join('')}
+const attention=k=>k.status!=='Draft'&&(['risk','off'].includes(kst(k))||stale(k)||S.blockers.some(b=>b.kpi===k.id&&b.open));
+function glance(emp){const ks=S.kpis.filter(k=>krasOf(emp).some(r=>r.id===k.kra)&&k.status!=='Draft');const c=f=>ks.filter(f).length;
+ const t=[['on','On track',c(k=>['on','done'].includes(kst(k))),'all'],['risk','At risk',c(k=>kst(k)==='risk'),'attention'],['off','Off track',c(k=>kst(k)==='off'),'attention'],['upd','Need an update',c(stale),'attention']];
+ return `<div class="glance" role="group" aria-label="KPI status summary">${t.map(([cl,l,n,f])=>`<button class="${cl}" data-a="goalsFlt" data-f="${f}"><span class="n">${n}</span><span class="l"><span class="dot" aria-hidden="true"></span>${l}</span></button>`).join('')}</div>`}
 V.home=()=>{
  const R=S.role,n=demoNext();
  const greet=`<div class="ph"><div><h1>${R==='lead'?'Organisation overview':'Good afternoon, '+first(me())}</h1><p>Friday, December 11, 2026 (prototype date). The H2 2026 review cycle is open: self-reflections are due Dec 18.</p></div></div>`;
@@ -172,10 +180,10 @@ V.home=()=>{
  if(R==='hr'){
   return greet+demo+`<div class="grid2"><div class="panel flat"><h3>Needs attention</h3>${todoList(todo())}</div><div class="panel flat"><h3>H2 2026 cycle</h3>${S.config.cycles[0].stages.map(s=>`<div class="row small" style="padding:6px 0;border-top:1px solid var(--line)"><span class="sp">${s.n}</span><span class="nowrap">${fd(s.d)}</span></div>`).join('')}<button class="btn sm" style="margin-top:10px" data-a="hrTab" data-id="cycles">Edit cycle</button></div></div><div class="sec">${recHtml}</div>`}
  if(R==='mgr'){
-  return greet+demo+`<div class="grid2"><div class="panel flat"><h3>Needs attention</h3>${todoList(todo())}</div><div class="panel flat"><div class="row"><h3>Your team</h3><span class="sp"></span><a class="btn sm" href="#team">Team dashboard</a></div>${teamRows().map(t=>`<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="sp"><b>${h(nm(t.id))}</b><br><span class="small mute">${h(per(t.id).title)} · ${t.kras}</span></span>${t.chip}</div>`).join('')}</div></div>
+  return greet+demo+glance('p1')+`<div class="grid2"><div class="panel flat"><h3>Needs attention</h3>${todoList(todo())}</div><div class="panel flat"><div class="row"><h3>Your team</h3><span class="sp"></span><a class="btn sm" href="#team">Team dashboard</a></div>${teamRows().map(t=>`<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="sp"><b>${h(nm(t.id))}</b><br><span class="small mute">${h(per(t.id).title)} · ${t.kras}</span></span>${t.chip}</div>`).join('')}</div></div>
   <div class="sec panel flat"><h3>Asha Menon's progress by KRA</h3>${kraSnap('p1')}</div><div class="sec">${recHtml}</div>`}
  const up=S.checkins.filter(c=>c.status!=='done').slice(0,2);
- return greet+demo+`<div class="grid2"><div class="panel flat"><h3>Needs your attention</h3>${todoList(todo())}</div>
+ return greet+demo+glance('p1')+`<div class="grid2"><div class="panel flat"><h3>Needs your attention</h3>${todoList(todo())}</div>
  <div class="panel flat"><h3>Coming up</h3><ul class="list">${up.map(c=>`<li><span class="ic">${ic('cal')}</span><span class="li-b"><b>Check-in with ${h(first(c.mgr))}</b><span class="small mute">${fd(c.d)}, ${c.time}${c.note?' · '+h(c.note):''}</span></span><button class="btn sm" data-a="openCheckin" data-id="${c.id}">Open</button></li>`).join('')}
  ${S.config.cycles[0].stages.slice(0,1).map(s=>`<li><span class="ic">${ic('doc')}</span><span class="li-b"><b>${s.n}</b><span class="small mute">${fd(s.d)} · ${dn(s.d)-dn(DAY)} days left</span></span></li>`).join('')}
  ${S.requests.filter(q=>q.from==='p1'&&q.status==='pending').map(q=>`<li><span class="ic">${ic('chat')}</span><span class="li-b"><b>Waiting on feedback from ${h(nm(q.to))}</b><span class="small mute">Requested ${fd(q.d)}</span></span></li>`).join('')}</ul></div></div>
@@ -196,9 +204,11 @@ V.goals=()=>{
  <button class="btn sm" data-a="openKpi" data-id="k1" data-tab="changes">See change</button><button class="btn sm" data-a="sheet" data-kind="discuss">Discuss (${S.plan.discussion.length})</button>${isE&&!S.plan.empAck?'<button class="btn sm pri" data-a="ackPlan">Agree to plan</button>':''}</div>`;
  const warn=w.length?`<div class="warns" role="status"><b>${w.length} plan check${w.length>1?'s':''} to look at</b><ul>${w.map(x=>`<li>${h(x.t)} ${x.k?`<button class="btn link" data-a="openKpi" data-id="${x.k}" data-tab="overview">${x.fix}</button>`:''}${x.u?`<button class="btn link" data-a="sheet" data-kind="linkGoal" data-id="${x.u}">Link to a KRA</button><button class="btn link" data-a="unlinkedToDev" data-id="${x.u}">Move to development plan</button>`:''}</li>`).join('')}</ul></div>`:'<div class="okbox">All plan checks pass: every KPI has a target and data source, weights add up, and every goal connects to a KRA.</div>';
  let body='';
- if(t==='plan')body=planBar+warn+krasOf(emp).map(r=>{const tg=S.teamGoals.find(x=>x.id===r.tg);const s=kraStatus(r);
+ const att=ui.goalFlt==='attention';const nAtt=S.kpis.filter(k=>krasOf(emp).some(r=>r.id===k.kra)&&attention(k)).length;
+ const fbar=`<div class="filterbar"><div class="seg" role="group" aria-label="Filter KPIs"><button aria-pressed="${!att}" data-a="goalsFlt" data-f="all" data-stay="1">All KPIs</button><button aria-pressed="${att}" data-a="goalsFlt" data-f="attention" data-stay="1">Needs attention (${nAtt})</button></div>${att?'<span class="small mute">Showing KPIs that are at risk, off track, blocked or overdue for an update.</span>':''}</div>`;
+ if(t==='plan')body=planBar+warn+fbar+krasOf(emp).map(r=>{const tg=S.teamGoals.find(x=>x.id===r.tg);const s=kraStatus(r);const shown=kpisOf(r.id).filter(k=>!att||attention(k));
   return `<section class="kra" aria-label="KRA ${h(r.title)}"><div class="kra-h"><div class="sp"><span class="tag">KRA · ${r.weight}% of results</span><h3>${h(r.title)}</h3><p class="small">${h(r.desc)}</p><p class="small mute">${tg?`Supports team goal: ${h(tg.title)}`:'<b style="color:var(--red)">Not linked to a team goal</b>'}</p></div><div style="text-align:right">${chipSt(s.st)}<br><button class="btn sm" style="margin-top:8px" data-a="sheet" data-kind="kpiForm" data-kra="${r.id}">Add KPI</button></div></div>
-  ${kpisOf(r.id).map(k=>{const st=kst(k);const p=pct(k);return `<button class="kpi" data-a="openKpi" data-id="${k.id}" data-tab="overview"><span><span class="nm">${h(k.name)}</span> ${k.type==='qual'?'<span class="chip">Qualitative</span>':''}<br><span class="meta">${k.weight}% of KRA · ${h(k.freq)} · Source: ${h(k.source||'not set')}</span></span>
+  ${att&&!shown.length?'<div class="kra-none">Nothing in this KRA needs attention.</div>':''}${shown.map(k=>{const st=kst(k);const p=pct(k);return `<button class="kpi" data-a="openKpi" data-id="${k.id}" data-tab="overview"><span><span class="nm">${h(k.name)}</span> ${k.type==='qual'?'<span class="chip">Qualitative</span>':''}<br><span class="meta">${k.weight}% of KRA · ${h(k.freq)} · Source: ${h(k.source||'not set')}</span></span>
   <span>${p==null?'<span class="meta">No target set</span>':`<span class="bar ${st}"><b style="width:${Math.min(100,p*100)}%"></b><i style="left:${elapsed(k)*100}%"></i></span><span class="meta">${fv(k,cur(k))} of ${fv(k,k.target)}${stale(k)?' · <b style="color:var(--amb)">update overdue</b>':''}</span>`}</span>
   <span class="row" style="gap:6px">${S.blockers.some(b=>b.kpi===k.id&&b.open)?'<span class="chip st-off">Blocked</span>':''}${chipSt(st)}</span></button>`}).join('')}</section>`}).join('')+`<div class="row"><button class="btn" data-a="sheet" data-kind="kraForm">Add KRA</button><span class="small mute">Every KPI must belong to a KRA. Goals without a KRA are flagged above.</span></div>`;
  if(t==='align')body=alignView(emp);
@@ -534,6 +544,9 @@ role:(d,t)=>{setRole(t.value);const r=route();if(!ACCESS[S.role].includes(r))loc
 switch:d=>{setRole(d.role);toast(`Now viewing as ${nm(me())} (${ROLE[S.role]})`);nav(d.go,d.sheet?{kind:'checkin',id:d.sheet}:null)},
 go:d=>{if(d.tab)ui.tab[d.go==='feedback'?'fb':d.go]=d.tab;nav(d.go)},
 tab:d=>{ui.tab[d.k]=d.id;ui.errs=null;render()},
+theme:()=>{const t=theme()==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME_KEY,t)}catch(e){}render()},
+goalsFlt:d=>{ui.goalFlt=d.f;ui.tab.goals='plan';if(d.stay)render();else nav('goals')},
+hardReset:()=>{try{localStorage.removeItem(KEY)}catch(e){}location.hash='';location.reload()},
 demoToggle:()=>{ui.demoOpen=!ui.demoOpen;render()},
 demoGo:d=>{const s=DEMO[+d.i];setRole(s.role);ui.demoOpen=false;if(s.go==='goals')ui.tab.goals='plan';nav(s.go,s.sheet?Object.assign({},s.sheet):null);toast(`Step ${+d.i+1}: ${s.t}, as ${nm(ME[s.role])}`)},
 reset:()=>{ui.sheet={kind:'reset'};render()},
@@ -642,7 +655,8 @@ addComp:fd=>{S.config.competencies.push({id:uid('cm'),t:fd.t,d:fd.d});log('Confi
 SH.reset=()=>({title:'Reset demo data?',sub:'',body:'<p>This clears everything you changed in this browser and restores the sample company.</p><div class="row"><button class="btn pri" data-a="doReset">Reset</button><button class="btn" data-a="close">Cancel</button></div>'});
 
 // ---------- render & events ----------
-function render(){const old=document.querySelector('.sheet');const st=old?old.scrollTop:0;const keep=old&&!ui.fs;
+function render(){try{draw()}catch(err){console.error(err);document.getElementById('app').innerHTML=`<div class="crash" role="alert"><h1>Something went wrong</h1><p class="mute">This page couldn't be shown. Your saved demo data may be out of date. Resetting it restores the sample company.</p><div class="row"><button class="btn pri" data-a="hardReset">Reset and reload</button><button class="btn" onclick="location.reload()">Try again</button></div></div>`}}
+function draw(){const old=document.querySelector('.sheet');const st=old?old.scrollTop:0;const keep=old&&!ui.fs;
  let x=shell();
  if(ui.sheet&&SH[ui.sheet.kind]){const s=SH[ui.sheet.kind]();x+=`<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sheet-h"><div class="sp"><h2 id="shT">${h(s.title)}</h2><div class="small mute">${s.sub||''}</div></div><button class="x" data-a="close" aria-label="Close">×</button></div><div class="sheet-b">${s.body}</div></div>`}
  x+=demoPanel();document.getElementById('app').innerHTML=x;
